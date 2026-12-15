@@ -55,7 +55,10 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tabs button{border:1.5px solid var(--ln);background:var(--bg);border-radius:20px;padding:5px 12px;cursor:pointer;font-size:14px}
 .tabs button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acf);font-weight:700}
-#ed{max-width:100%;border-radius:8px;touch-action:none;cursor:crosshair;background:#111;display:block;margin:0 auto}
+#ed{max-width:100%;height:auto;border-radius:8px;touch-action:none;cursor:grab;background:#111;display:block;margin:0 auto}
+#ed:active{cursor:grabbing}
+.editor-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.editor-tools .btn[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac);font-weight:700}
 #msg{min-height:1.4em;font-size:14px;margin:0;width:100%;color:#cfcbe0}
 #res{display:none}
 #res video{max-width:100%;max-height:60vh;border-radius:8px;background:#000;display:block;margin:0 auto}
@@ -91,8 +94,13 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
     <section class="pn"><details id="dt"><summary>Fine-tune where photos land (optional)</summary>
       <p class="hint" style="margin-top:8px">Photos are placed automatically. To choose the spot yourself, pick a tab, then drag the dots onto a screen, mirror or lens, or drag inside the outline to move it.</p>
       <div class="tabs" id="tabs" role="group" aria-label="Photo to place"></div>
+      <div class="editor-tools" role="group" aria-label="Editor mode">
+        <button type="button" class="btn" id="moveMode" aria-pressed="true">Move photo</button>
+        <button type="button" class="btn" id="resizeMode" aria-pressed="false">Resize photo</button>
+      </div>
+      <p class="hint" id="editorHelp">Move photo: drag inside the outlined photo. Resize photo: drag a pink corner to resize proportionally.</p>
       <canvas id="ed" width="560" height="420" aria-label="Placement editor"></canvas>
-      <div class="bar" style="margin-top:10px"><button class="btn" id="rs">Reset to automatic</button></div>
+      <div class="bar" style="margin-top:10px"><button class="btn" id="rs">Reset this photo</button></div>
     </details></section>
     <section class="pn" id="res"><h2>Your video</h2><video id="out" controls playsinline></video>
       <div class="bar" style="margin-top:10px"><button class="btn p" id="sv">Save MP4</button><button class="btn" id="sm" style="display:none">Save as MOV</button></div><p class="note" id="rn"></p></section>
@@ -101,7 +109,7 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},F={h:[960,720],v:[720,1280],s:[960,960]},fm="h",mo="smooth",lk="flash",dur=10;
-var P=[],cur=1,busy=false,stopF=false,last=null,dirty=true,NN=[],cv=$("cv"),c=cv.getContext("2d"),fc=document.createElement("canvas"),ed=$("ed"),eg=ed.getContext("2d"),drag=-1,st=null;
+var P=[],cur=1,busy=false,stopF=false,last=null,dirty=true,NN=[],cv=$("cv"),c=cv.getContext("2d"),fc=document.createElement("canvas"),ed=$("ed"),eg=ed.getContext("2d"),drag=-1,st=null,editorMode="move";
 function FW(){return F[fm][0]}function FH(){return F[fm][1]}
 function SD(){var s=1400/Math.max(FW(),FH());return[Math.round(FW()*s),Math.round(FH()*s)]}
 function msg(t){$("msg").textContent=t||""}
@@ -168,21 +176,45 @@ function sw(i,j){if(j<0||j>=P.length)return;var t=P[i];P[i]=P[j];P[j]=t;dirty=tr
 function rp(i){var f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=function(){if(f.files[0])load(f.files[0]).then(function(p){if(p){p.q=P[i].q;p.edit=P[i].edit;P[i]=p;dirty=true;list()}})};f.click()}
 /* placement editor */
 function tabs(){var t=$("tabs");t.innerHTML="";for(var k=1;k<P.length;k++)(function(k){var b=document.createElement("button");b.type="button";b.textContent="Photo "+(k+1)+" holds "+k;b.setAttribute("aria-pressed",k==cur);b.onclick=function(){cur=k;tabs();drawEd()};t.appendChild(b)})(k)}
-function drawEd(){var g=eg,w=ed.width,h=ed.height;g.setTransform(1,0,0,1,0,0);g.fillStyle="#111";g.fillRect(0,0,w,h);if(P.length<2||!$("dt").open)return;
+function drawEd(){var g=eg,w=ed.width,h=ed.height;g.setTransform(1,0,0,1,0,0);g.fillStyle="#111";g.fillRect(0,0,w,h);if(!$("dt").open)return;
+ if(P.length<2){g.fillStyle="#f4f1ea";g.font="16px system-ui";g.textAlign="center";g.fillText("Add at least 2 photos to use Fine-tune",w/2,h/2);return}
+ if(!P[cur]||!P[cur-1]){g.fillStyle="#f4f1ea";g.font="16px system-ui";g.textAlign="center";g.fillText("Select a photo to edit",w/2,h/2);return}
  var s=SD(),Q=quad(cur,s),q=getQ(cur).map(function(v,i){return v*(i%2?h:w)/100});g.drawImage(pc(P[cur]),0,0,w,h);warp(g,pc(P[cur-1]),crop(Q,s),q,8);
  g.lineWidth=2.5;g.strokeStyle="#ff4d8d";g.beginPath();g.moveTo(q[0],q[1]);for(var i=2;i<8;i+=2)g.lineTo(q[i],q[i+1]);g.closePath();g.stroke();
- for(var i=0;i<8;i+=2){g.beginPath();g.arc(q[i],q[i+1],11,0,7);g.fillStyle="#ff4d8d";g.fill();g.strokeStyle="#fff";g.stroke()}}
+ for(var i=0;i<8;i+=2){g.beginPath();g.arc(q[i],q[i+1],editorMode==="resize"?11:6,0,7);g.fillStyle="#ff4d8d";g.fill();g.strokeStyle="#fff";g.stroke()}}
 $("dt").ontoggle=drawEd;
 function pos(e){var r=ed.getBoundingClientRect();return[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100]}
 function inside(q,m){var r=false;for(var i=0,j=3;i<4;j=i++){var xi=q[i*2],yi=q[i*2+1],xj=q[j*2],yj=q[j*2+1];if((yi>m[1])!=(yj>m[1])&&m[0]<(xj-xi)*(m[1]-yi)/(yj-yi)+xi)r=!r}return r}
-ed.onpointerdown=function(e){if(P.length<2)return;var m=pos(e),q=getQ(cur),b=1e9;drag=-1;for(var i=0;i<4;i++){var d=Math.hypot((q[i*2]-m[0])*ed.width/100,(q[i*2+1]-m[1])*ed.height/100);if(d<b){b=d;drag=i}}
- if(b>30){if(inside(q,m))drag=-2;else{drag=-1;return}}
+ed.onpointerdown=function(e){if(P.length<2||!P[cur])return;var m=pos(e),q=getQ(cur),b=1e9,corner=-1;for(var i=0;i<4;i++){var d=Math.hypot((q[i*2]-m[0])*ed.width/100,(q[i*2+1]-m[1])*ed.height/100);if(d<b){b=d;corner=i}}
+ drag=-1;
+ if(editorMode==="move"){if(!inside(q,m))return;drag=-2}
+ else{if(b>30)return;drag=corner}
  st={m:m,q:q.slice()};ed.setPointerCapture(e.pointerId)};
 ed.onpointermove=function(e){if(drag===-1||!st)return;var m=pos(e),p=P[cur],o=st.q,i,cl=function(v){return Math.max(0,Math.min(100,v))};if(!p.edit){p.edit=true}p.q=o.slice();
- if(drag===-2){var xs=[o[0],o[2],o[4],o[6]],ys=[o[1],o[3],o[5],o[7]],dx=Math.max(-Math.min.apply(0,xs),Math.min(100-Math.max.apply(0,xs),m[0]-st.m[0])),dy=Math.max(-Math.min.apply(0,ys),Math.min(100-Math.max.apply(0,ys),m[1]-st.m[1]));for(i=0;i<8;i+=2){p.q[i]=o[i]+dx;p.q[i+1]=o[i+1]+dy}}
- else{p.q[drag*2]=cl(m[0]);p.q[drag*2+1]=cl(m[1])}dirty=true;drawEd();idle()};
+ if(drag===-2){
+  var xs=[o[0],o[2],o[4],o[6]],ys=[o[1],o[3],o[5],o[7]],dx=Math.max(-Math.min.apply(0,xs),Math.min(100-Math.max.apply(0,xs),m[0]-st.m[0])),dy=Math.max(-Math.min.apply(0,ys),Math.min(100-Math.max.apply(0,ys),m[1]-st.m[1]));
+  for(i=0;i<8;i+=2){p.q[i]=o[i]+dx;p.q[i+1]=o[i+1]+dy}
+ }else{
+  /* Resize proportionally: opposite corner stays fixed; all corners scale together. */
+  var opposite=(drag+2)%4,ox=o[opposite*2],oy=o[opposite*2+1],
+      vx=o[drag*2]-ox,vy=o[drag*2+1]-oy,
+      wx=m[0]-ox,wy=m[1]-oy,den=vx*vx+vy*vy,
+      scale=den?((wx*vx+wy*vy)/den):1,maxScale=2.5,minScale=.15;
+  for(i=0;i<4;i++){
+   var px=o[i*2]-ox,py=o[i*2+1]-oy;
+   if(px>0)maxScale=Math.min(maxScale,(100-ox)/px);
+   else if(px<0)maxScale=Math.min(maxScale,(0-ox)/px);
+   if(py>0)maxScale=Math.min(maxScale,(100-oy)/py);
+   else if(py<0)maxScale=Math.min(maxScale,(0-oy)/py);
+  }
+  scale=Math.max(minScale,Math.min(maxScale,scale));
+  for(i=0;i<4;i++){p.q[i*2]=cl(ox+(o[i*2]-ox)*scale);p.q[i*2+1]=cl(oy+(o[i*2+1]-oy)*scale)}
+ }
+ dirty=true;drawEd();idle()};
 ed.onpointerup=ed.onpointercancel=function(){drag=-1;st=null};
-$("rs").onclick=function(){if(P.length>1){P[cur].edit=false;P[cur].q=null;dirty=true;drawEd();idle()}};
+$("moveMode").onclick=function(){editorMode="move";$("moveMode").setAttribute("aria-pressed","true");$("resizeMode").setAttribute("aria-pressed","false");$("editorHelp").textContent="Move photo: drag inside the outlined photo. Its shape and proportions stay unchanged.";drawEd()};
+ $("resizeMode").onclick=function(){editorMode="resize";$("moveMode").setAttribute("aria-pressed","false");$("resizeMode").setAttribute("aria-pressed","true");$("editorHelp").textContent="Resize photo: drag any pink corner. The opposite corner stays fixed and the photo resizes proportionally.";drawEd()};
+ $("rs").onclick=function(){if(P.length>1&&P[cur]){P[cur].edit=false;P[cur].q=null;dirty=true;drawEd();idle()}};
 /* settings */
 function seg(id,fn){$(id).onclick=function(e){var b=e.target.closest("button");if(!b)return;fn(b.dataset.v);[].forEach.call($(id).children,function(x){x.setAttribute("aria-pressed",x===b)})}}
 seg("fm",function(v){fm=v;dirty=true;sizes();list()});seg("mo",function(v){mo=v});seg("lk",function(v){lk=v;idle()});
@@ -215,6 +247,7 @@ $("sv").onclick=function(){if(!last)return;var fn="my-2026-recap."+last.ext;
 $("sm").onclick=function(){if(last)dl("my-2026-recap.mov")};
 if(/Instagram|FBAN|FBAV|Messenger/i.test(navigator.userAgent))$("warn").style.display="block";
 sizes();list();
+ window.addEventListener("error",function(e){msg("A page error occurred: "+(e.message||"Please reload and try again."));});
 })();
 </script>
 </body>
