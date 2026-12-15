@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>2026 Snap-Pop: Upload your images and get your recap ready. Your images are safe non stored</title>
-<meta name="claude:search" content="A free in-browser photo recap video maker. Upload 2 to 15 photos and each one shrinks into the next in a smooth or stop-motion pull-back. Choose horizontal, vertical or square, set the duration, preview, and save an MP4 or MOV. Similar to a screen-hop or nested photos reel. Photos stay on the device.">
+<title>FrameNest Studio | Create a Photo Story Video</title>
+<meta name="claude:search" content="FrameNest Studio is a browser-based photo story video maker. Arrange 2 to 15 photos into a smooth or stop-motion pull-back video. Choose horizontal, vertical or square format, preview, and export your video. Photos are processed in your browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
@@ -63,10 +63,11 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
 #res{display:none}
 #res video{max-width:100%;max-height:60vh;border-radius:8px;background:#000;display:block;margin:0 auto}
 .note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.privacy{max-width:1060px;margin:0 auto 24px;padding:16px 18px}.privacy p{margin:8px 0;color:var(--mut);font-size:14px}.privacy a{color:var(--ac);text-underline-offset:2px}.privacy .note{font-size:12px}
 </style>
 </head>
 <body>
-<header><h1>2026 Photo Recap</h1><p>Each photo shrinks into the next. Add photos, press Play, save the video.</p></header>
+<header><h1>FrameNest Studio</h1><p>Turn your photos into a story, frame by frame. Add photos, press Play, and create your video.</p></header>
 <div class="warn" id="warn">Open this page in Safari or Chrome before you start. Tap ⋯ in the app and choose “Open in external browser” so your video can be saved.</div>
 <div class="wrap">
   <div class="stage">
@@ -95,10 +96,11 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
       <p class="hint" style="margin-top:8px">Photos are placed automatically. To choose the spot yourself, pick a tab, then drag the dots onto a screen, mirror or lens, or drag inside the outline to move it.</p>
       <div class="tabs" id="tabs" role="group" aria-label="Photo to place"></div>
       <div class="editor-tools" role="group" aria-label="Editor mode">
-        <button type="button" class="btn" id="moveMode" aria-pressed="true">Move photo</button>
-        <button type="button" class="btn" id="resizeMode" aria-pressed="false">Resize photo</button>
+        <button type="button" class="btn" id="moveMode" aria-pressed="true">Move</button>
+        <button type="button" class="btn" id="stretchMode" aria-pressed="false">Stretch</button>
+        <button type="button" class="btn" id="resizeMode" aria-pressed="false">Resize (no stretch)</button>
       </div>
-      <p class="hint" id="editorHelp">Move photo: drag inside the outlined photo. Resize photo: drag a pink corner to resize proportionally.</p>
+      <p class="hint" id="editorHelp">Move: drag inside the outlined photo. Stretch: drag one pink corner freely. Resize (no stretch): drag a corner to scale the whole photo while keeping its shape.</p>
       <canvas id="ed" width="560" height="420" aria-label="Placement editor"></canvas>
       <div class="bar" style="margin-top:10px"><button class="btn" id="rs">Reset this photo</button></div>
     </details></section>
@@ -106,6 +108,16 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
       <div class="bar" style="margin-top:10px"><button class="btn p" id="sv">Save MP4</button><button class="btn" id="sm" style="display:none">Save as MOV</button></div><p class="note" id="rn"></p></section>
   </div>
 </div>
+
+<footer class="pn privacy" aria-labelledby="privacy-title">
+  <h2 id="privacy-title">Privacy &amp; external resources</h2>
+  <p><strong>Your photos and videos:</strong> Photos you select are processed in your browser to create the preview and video. This app does not intentionally upload your selected photos or generated video to an app server. The app uses temporary browser object URLs while you work; these are local browser references, not public sharing links. When you close or reload the page, the app's in-memory photo selection is cleared.</p>
+  <p><strong>Third-party resources:</strong> This page loads fonts from <a href="https://fonts.googleapis.com/" target="_blank" rel="noopener noreferrer">Google Fonts</a> and the <code>mp4-muxer</code> video library from <a href="https://www.jsdelivr.com/" target="_blank" rel="noopener noreferrer">jsDelivr</a>. Those providers may receive standard connection information, such as your IP address and browser request details, when the resources load.</p>
+  <p><strong>Website hosting:</strong> The website is delivered by its hosting provider, which may process standard server and security logs. This app does not include an account system, analytics tracker, or a feature for sending your photos to us.</p>
+  <p class="note">Privacy note: This describes the behaviour of this app's page code and the external resources it loads. It is not a guarantee about the hosting provider, your browser, or third-party services. Avoid uploading sensitive or confidential images to any website unless you are comfortable with its privacy practices.</p>
+  <p class="note">Resource references: <a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer">Google Fonts</a> · <a href="https://www.jsdelivr.com/" target="_blank" rel="noopener noreferrer">jsDelivr CDN</a> · <a href="https://www.npmjs.com/package/mp4-muxer" target="_blank" rel="noopener noreferrer">mp4-muxer package</a>.</p>
+</footer>
+
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},F={h:[960,720],v:[720,1280],s:[960,960]},fm="h",mo="smooth",lk="flash",dur=10;
@@ -196,7 +208,7 @@ function drawEd(){
   try{warp(g,pc(P[cur-1]),crop(Q,s),q,8)}catch(warpError){msg("Placement preview warning: "+(warpError.message||"could not draw the inner photo"))}
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";
   g.lineWidth=2.5;g.strokeStyle="#ff4d8d";g.beginPath();g.moveTo(q[0],q[1]);for(var i=2;i<8;i+=2)g.lineTo(q[i],q[i+1]);g.closePath();g.stroke();
-  for(var i=0;i<8;i+=2){g.beginPath();g.arc(q[i],q[i+1],editorMode==="resize"?11:6,0,7);g.fillStyle="#ff4d8d";g.fill();g.strokeStyle="#fff";g.stroke()}
+  for(var i=0;i<8;i+=2){g.beginPath();g.arc(q[i],q[i+1],editorMode!=="move"?11:6,0,7);g.fillStyle="#ff4d8d";g.fill();g.strokeStyle="#fff";g.stroke()}
  }catch(err){
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";
   try{g.drawImage(P[cur].im,0,0,w,h)}catch(ignore){}
@@ -218,8 +230,11 @@ ed.onpointermove=function(e){if(drag===-1||!st)return;var m=pos(e),p=P[cur],o=st
  if(drag===-2){
   var xs=[o[0],o[2],o[4],o[6]],ys=[o[1],o[3],o[5],o[7]],dx=Math.max(-Math.min.apply(0,xs),Math.min(100-Math.max.apply(0,xs),m[0]-st.m[0])),dy=Math.max(-Math.min.apply(0,ys),Math.min(100-Math.max.apply(0,ys),m[1]-st.m[1]));
   for(i=0;i<8;i+=2){p.q[i]=o[i]+dx;p.q[i+1]=o[i+1]+dy}
+ }else if(editorMode==="stretch"){
+  /* Free stretch: move only the selected corner; the other three stay in place. */
+  p.q[drag*2]=cl(m[0]);p.q[drag*2+1]=cl(m[1]);
  }else{
-  /* Resize proportionally: opposite corner stays fixed; all corners scale together. */
+  /* Resize without stretching: opposite corner stays fixed and all corners scale uniformly. */
   var opposite=(drag+2)%4,ox=o[opposite*2],oy=o[opposite*2+1],
       vx=o[drag*2]-ox,vy=o[drag*2+1]-oy,
       wx=m[0]-ox,wy=m[1]-oy,den=vx*vx+vy*vy,
@@ -236,8 +251,15 @@ ed.onpointermove=function(e){if(drag===-1||!st)return;var m=pos(e),p=P[cur],o=st
  }
  dirty=true;drawEd();idle()};
 ed.onpointerup=ed.onpointercancel=function(){drag=-1;st=null};
-$("moveMode").onclick=function(){editorMode="move";$("moveMode").setAttribute("aria-pressed","true");$("resizeMode").setAttribute("aria-pressed","false");$("editorHelp").textContent="Move photo: drag inside the outlined photo. Its shape and proportions stay unchanged.";drawEd()};
- $("resizeMode").onclick=function(){editorMode="resize";$("moveMode").setAttribute("aria-pressed","false");$("resizeMode").setAttribute("aria-pressed","true");$("editorHelp").textContent="Resize photo: drag any pink corner. The opposite corner stays fixed and the photo resizes proportionally.";drawEd()};
+function setEditorMode(mode){
+ editorMode=mode;
+ [["moveMode","move"],["stretchMode","stretch"],["resizeMode","resize"]].forEach(function(item){$(item[0]).setAttribute("aria-pressed",item[1]===mode?"true":"false")});
+ var help={move:"Move: drag inside the outlined photo. Its shape and proportions stay unchanged.",stretch:"Stretch: drag one pink corner freely. The other three corners stay in place, allowing you to change the photo's shape.",resize:"Resize (no stretch): drag a pink corner to scale the whole photo uniformly while keeping its shape and proportions."};
+ $("editorHelp").textContent=help[mode];drawEd();
+}
+$("moveMode").onclick=function(){setEditorMode("move")};
+$("stretchMode").onclick=function(){setEditorMode("stretch")};
+$("resizeMode").onclick=function(){setEditorMode("resize")};
  $("rs").onclick=function(){if(P.length>1&&P[cur]){P[cur].edit=false;P[cur].q=null;dirty=true;drawEd();idle()}};
 /* settings */
 function seg(id,fn){$(id).onclick=function(e){var b=e.target.closest("button");if(!b)return;fn(b.dataset.v);[].forEach.call($(id).children,function(x){x.setAttribute("aria-pressed",x===b)})}}
@@ -266,9 +288,9 @@ async function exportVideo(){if(busy||!prep())return;busy=true;stopF=false;ui(tr
   await fallback()}catch(e){msg("Couldn’t create the video: "+(e&&e.message||e))}finally{busy=false;ui(false)}}
 $("pre").onclick=play;$("rec").onclick=exportVideo;$("stp").onclick=function(){stopF=true};
 function dl(name){var a=document.createElement("a");a.href=URL.createObjectURL(last.blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$("rn").textContent="Saved to your downloads."}
-$("sv").onclick=function(){if(!last)return;var fn="my-2026-recap."+last.ext;
+$("sv").onclick=function(){if(!last)return;var fn="framenest-story."+last.ext;
  if(window.claude&&claude.use){claude.use("downloads").then(function(d){if(!d){dl(fn);return}d.save({filename:fn,data:last.blob}).then(function(){$("rn").textContent="Saved."}).catch(function(e){$("rn").textContent=(e&&e.code==="declined")?"Save cancelled.":"Couldn’t save here. Press and hold the video, or right-click it, to save."})})}else dl(fn)};
-$("sm").onclick=function(){if(last)dl("my-2026-recap.mov")};
+$("sm").onclick=function(){if(last)dl("framenest-story.mov")};
 if(/Instagram|FBAN|FBAV|Messenger/i.test(navigator.userAgent))$("warn").style.display="block";
 sizes();list();
  window.addEventListener("error",function(e){msg("A page error occurred: "+(e.message||"Please reload and try again."));});
