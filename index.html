@@ -114,7 +114,13 @@ function FW(){return F[fm][0]}function FH(){return F[fm][1]}
 function SD(){var s=1400/Math.max(FW(),FH());return[Math.round(FW()*s),Math.round(FH()*s)]}
 function msg(t){$("msg").textContent=t||""}
 function sl(n){return new Promise(function(r){setTimeout(r,n)})}
-function sizes(){cv.width=fc.width=FW();cv.height=fc.height=FH();ed.width=560;ed.height=Math.round(560*FH()/FW())}
+function sizes(){
+ var w=FW(),h=FH(),ew=560,eh=Math.round(560*h/w);
+ cv.width=fc.width=w;cv.height=fc.height=h;
+ /* Changing canvas dimensions clears it, so only resize the editor when needed. */
+ if(ed.width!==ew)ed.width=ew;
+ if(ed.height!==eh)ed.height=eh;
+}
 /* mesh warp */
 function pt(q,u,v){var tx=q[0]+(q[2]-q[0])*u,ty=q[1]+(q[3]-q[1])*u,bx=q[6]+(q[4]-q[6])*u,by=q[7]+(q[5]-q[7])*u;return[tx+(bx-tx)*v,ty+(by-ty)*v]}
 function tri(g,im,s,d){var cx=(d[0][0]+d[1][0]+d[2][0])/3,cy=(d[0][1]+d[1][1]+d[2][1])/3;g.save();g.beginPath();
