@@ -71,13 +71,13 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
 <div class="warn" id="warn">Open this page in Safari or Chrome before you start. Tap ⋯ in the app and choose “Open in external browser” so your video can be saved.</div>
 <div class="wrap">
   <div class="stage">
-    <canvas id="cv" width="960" height="720" aria-label="Video preview"></canvas>
+    <canvas id="cv" width="1920" height="1080" aria-label="Video preview"></canvas>
     <p id="msg" role="status"></p>
     <div class="bar"><button class="btn" id="pre">Play</button><button class="btn p" id="rec">Create video</button><button class="btn" id="stp" disabled>Stop</button></div>
   </div>
   <div>
     <section class="pn"><h2>Format</h2>
-      <div class="seg" id="fm" role="group" aria-label="Format"><button type="button" data-v="h" aria-pressed="true">Horizontal 4:3</button><button type="button" data-v="v" aria-pressed="false">Vertical 9:16</button><button type="button" data-v="s" aria-pressed="false">Square</button></div>
+      <div class="seg" id="fm" role="group" aria-label="Format"><button type="button" data-v="h" aria-pressed="true">Horizontal 16:9</button><button type="button" data-v="v" aria-pressed="false">Vertical 9:16</button><button type="button" data-v="s" aria-pressed="false">Square</button></div>
     </section>
     <section class="pn"><h2>Start here with 2–15 photos</h2>
       <label class="drop" id="drop" for="files">Tap to add photos, or drop them here</label>
@@ -120,7 +120,7 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
 
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},F={h:[960,720],v:[720,1280],s:[960,960]},fm="h",mo="smooth",lk="flash",dur=10;
+var $=function(i){return document.getElementById(i)},F={h:[1920,1080],v:[1080,1920],s:[1080,1080]},fm="h",mo="smooth",lk="flash",dur=10;
 var P=[],cur=1,busy=false,stopF=false,last=null,dirty=true,NN=[],cv=$("cv"),c=cv.getContext("2d"),fc=document.createElement("canvas"),ed=$("ed"),eg=ed.getContext("2d"),drag=-1,st=null,editorMode="move";
 function FW(){return F[fm][0]}function FH(){return F[fm][1]}
 function SD(){var s=1400/Math.max(FW(),FH());return[Math.round(FW()*s),Math.round(FH()*s)]}
@@ -274,7 +274,7 @@ function result(bl,ext){last={blob:bl,ext:ext};$("out").src=URL.createObjectURL(
  msg("Done.");$("res").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function fallback(){return new Promise(function(res){var mt="";["video/webm;codecs=vp9","video/webm","video/mp4;codecs=avc1","video/mp4"].some(function(m){if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)){mt=m;return true}});
  if(!mt){msg("This browser can’t make video. Try a recent Chrome, Edge or Safari.");res();return}
- var mr=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:6e6}),ch=[],t0=performance.now();mr.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
+ var mr=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:12e6}),ch=[],t0=performance.now();mr.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
  mr.onstop=function(){if(!stopF)result(new Blob(ch,{type:mt.split(";")[0]}),mt.indexOf("mp4")>0?"mp4":"webm");res()};mr.start(250);
  (function tick(){var T=(performance.now()-t0)/1000;if(stopF||T>=dur){draw(Math.min(T,dur-.001));setTimeout(function(){mr.stop()},300);return}draw(T);msg("Recording "+T.toFixed(1)+" / "+dur+" s");requestAnimationFrame(tick)})()})}
 async function exportVideo(){if(busy||!prep())return;busy=true;stopF=false;ui(true);$("res").style.display="none";var w=FW(),h=FH(),FPS=30,n=Math.round(dur*FPS);
