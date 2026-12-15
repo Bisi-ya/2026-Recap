@@ -55,7 +55,7 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tabs button{border:1.5px solid var(--ln);background:var(--bg);border-radius:20px;padding:5px 12px;cursor:pointer;font-size:14px}
 .tabs button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acf);font-weight:700}
-#ed{max-width:100%;height:auto;border-radius:8px;touch-action:none;cursor:grab;background:#111;display:block;margin:0 auto}
+#ed{display:block;width:min(100%,560px);height:auto;aspect-ratio:4/3;min-height:180px;border-radius:8px;touch-action:none;cursor:grab;background:#111;margin:0 auto}
 #ed:active{cursor:grabbing}
 .editor-tools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .editor-tools .btn[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac);font-weight:700}
@@ -182,13 +182,31 @@ function sw(i,j){if(j<0||j>=P.length)return;var t=P[i];P[i]=P[j];P[j]=t;dirty=tr
 function rp(i){var f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=function(){if(f.files[0])load(f.files[0]).then(function(p){if(p){p.q=P[i].q;p.edit=P[i].edit;P[i]=p;dirty=true;list()}})};f.click()}
 /* placement editor */
 function tabs(){var t=$("tabs");t.innerHTML="";for(var k=1;k<P.length;k++)(function(k){var b=document.createElement("button");b.type="button";b.textContent="Photo "+(k+1)+" holds "+k;b.setAttribute("aria-pressed",k==cur);b.onclick=function(){cur=k;tabs();drawEd()};t.appendChild(b)})(k)}
-function drawEd(){var g=eg,w=ed.width,h=ed.height;g.setTransform(1,0,0,1,0,0);g.fillStyle="#111";g.fillRect(0,0,w,h);if(!$("dt").open)return;
+function drawEd(){
+ var g=eg,w=ed.width,h=ed.height;
+ g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";
+ g.clearRect(0,0,w,h);g.fillStyle="#111";g.fillRect(0,0,w,h);
+ if(!$("dt").open)return;
  if(P.length<2){g.fillStyle="#f4f1ea";g.font="16px system-ui";g.textAlign="center";g.fillText("Add at least 2 photos to use Fine-tune",w/2,h/2);return}
  if(!P[cur]||!P[cur-1]){g.fillStyle="#f4f1ea";g.font="16px system-ui";g.textAlign="center";g.fillText("Select a photo to edit",w/2,h/2);return}
- var s=SD(),Q=quad(cur,s),q=getQ(cur).map(function(v,i){return v*(i%2?h:w)/100});g.drawImage(pc(P[cur]),0,0,w,h);warp(g,pc(P[cur-1]),crop(Q,s),q,8);
- g.lineWidth=2.5;g.strokeStyle="#ff4d8d";g.beginPath();g.moveTo(q[0],q[1]);for(var i=2;i<8;i+=2)g.lineTo(q[i],q[i+1]);g.closePath();g.stroke();
- for(var i=0;i<8;i+=2){g.beginPath();g.arc(q[i],q[i+1],editorMode==="resize"?11:6,0,7);g.fillStyle="#ff4d8d";g.fill();g.strokeStyle="#fff";g.stroke()}}
-$("dt").ontoggle=drawEd;
+ try{
+  var s=SD(),Q=quad(cur,s),q=getQ(cur).map(function(v,i){return v*(i%2?h:w)/100});
+  /* Draw the selected photo first so the editor remains visible even if mesh warping fails. */
+  g.drawImage(pc(P[cur]),0,0,w,h);
+  try{warp(g,pc(P[cur-1]),crop(Q,s),q,8)}catch(warpError){msg("Placement preview warning: "+(warpError.message||"could not draw the inner photo"))}
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";
+  g.lineWidth=2.5;g.strokeStyle="#ff4d8d";g.beginPath();g.moveTo(q[0],q[1]);for(var i=2;i<8;i+=2)g.lineTo(q[i],q[i+1]);g.closePath();g.stroke();
+  for(var i=0;i<8;i+=2){g.beginPath();g.arc(q[i],q[i+1],editorMode==="resize"?11:6,0,7);g.fillStyle="#ff4d8d";g.fill();g.strokeStyle="#fff";g.stroke()}
+ }catch(err){
+  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";
+  try{g.drawImage(P[cur].im,0,0,w,h)}catch(ignore){}
+  g.fillStyle="#fff";g.font="14px system-ui";g.textAlign="center";g.fillText("Editor preview error: "+(err.message||"unknown error"),w/2,h-18);
+  msg("Fine-tune preview error: "+(err.message||"unknown error"));
+ }
+}
+$("dt").addEventListener("toggle",function(){if($("dt").open)requestAnimationFrame(drawEd)});
+window.addEventListener("resize",function(){if($("dt").open)requestAnimationFrame(drawEd)});
+if(window.ResizeObserver){new ResizeObserver(function(){if($("dt").open)requestAnimationFrame(drawEd)}).observe(ed.parentElement);}
 function pos(e){var r=ed.getBoundingClientRect();return[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100]}
 function inside(q,m){var r=false;for(var i=0,j=3;i<4;j=i++){var xi=q[i*2],yi=q[i*2+1],xj=q[j*2],yj=q[j*2+1];if((yi>m[1])!=(yj>m[1])&&m[0]<(xj-xi)*(m[1]-yi)/(yj-yi)+xi)r=!r}return r}
 ed.onpointerdown=function(e){if(P.length<2||!P[cur])return;var m=pos(e),q=getQ(cur),b=1e9,corner=-1;for(var i=0;i<4;i++){var d=Math.hypot((q[i*2]-m[0])*ed.width/100,(q[i*2+1]-m[1])*ed.height/100);if(d<b){b=d;corner=i}}
