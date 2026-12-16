@@ -113,7 +113,7 @@ details summary{cursor:pointer;font-family:Syne,system-ui,sans-serif;font-weight
   <h2 id="privacy-title">Privacy &amp; external resources</h2>
   <p><strong>Your photos and videos:</strong> Photos you select are processed in your browser to create the preview and video. This app does not intentionally upload your selected photos or generated video to an app server. The app uses temporary browser object URLs while you work; these are local browser references, not public sharing links. When you close or reload the page, the app's in-memory photo selection is cleared.</p>
   <p><strong>Third-party resources:</strong> This page loads fonts from <a href="https://fonts.googleapis.com/" target="_blank" rel="noopener noreferrer">Google Fonts</a> and the <code>mp4-muxer</code> video library from <a href="https://www.jsdelivr.com/" target="_blank" rel="noopener noreferrer">jsDelivr</a>. Those providers may receive standard connection information, such as your IP address and browser request details, when the resources load.</p>
-  <p><strong>Website hosting:</strong> The website is delivered by its hosting provider, which may process standard server and security logs. This app does not include an account system, analytics tracker, or a feature for sending your photos to us.</p>
+  <p><strong>Website hosting:</strong> The website is delivered by its hosting provider, which may process standard server and security logs.This app does not include an account system or a feature for sending your photos to us. It uses GoatCounter, a cookie-free analytics service, to count page visits and how many videos are created. Your photos and videos are never sent to it.</p>
   <p class="note">Privacy note: This describes the behaviour of this app's page code and the external resources it loads. It is not a guarantee about the hosting provider, your browser, or third-party services. Avoid uploading sensitive or confidential images to any website unless you are comfortable with its privacy practices.</p>
   <p class="note">Resource references: <a href="https://fonts.google.com/" target="_blank" rel="noopener noreferrer">Google Fonts</a> · <a href="https://www.jsdelivr.com/" target="_blank" rel="noopener noreferrer">jsDelivr CDN</a> · <a href="https://www.npmjs.com/package/mp4-muxer" target="_blank" rel="noopener noreferrer">mp4-muxer package</a>.</p>
 </footer>
@@ -271,7 +271,7 @@ function play(){if(busy||!prep())return;busy=true;stopF=false;ui(true);$("res").
  (function tick(){var T=(performance.now()-t0)/1000;if(stopF||T>=dur){busy=false;ui(false);msg(stopF?"Stopped.":"");return}draw(T);requestAnimationFrame(tick)})()}
 function result(bl,ext){last={blob:bl,ext:ext};$("out").src=URL.createObjectURL(bl);$("res").style.display="block";$("sm").style.display=(window.claude||ext!=="mp4")?"none":"";
  $("sv").textContent="Save "+ext.toUpperCase();$("rn").textContent="Ready. "+(bl.size/1048576).toFixed(1)+" MB, "+ext.toUpperCase()+(ext==="mp4"?". Works on Instagram, TikTok, WhatsApp and iPhone Photos. Add a song in the app when you post.":". This browser saves WebM. Convert to MP4 (for example on cloudconvert.com) if an app won’t take it.");
- msg("Done.");$("res").scrollIntoView({behavior:"smooth",block:"nearest"})}
+ if(window.goatcounter&&goatcounter.count)goatcounter.count({path:"video-created",title:"Video created",event:true});msg("Done.");$("res").scrollIntoView({behavior:"smooth",block:"nearest"})}
 function fallback(){return new Promise(function(res){var mt="";["video/webm;codecs=vp9","video/webm","video/mp4;codecs=avc1","video/mp4"].some(function(m){if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m)){mt=m;return true}});
  if(!mt){msg("This browser can’t make video. Try a recent Chrome, Edge or Safari.");res();return}
  var mr=new MediaRecorder(cv.captureStream(30),{mimeType:mt,videoBitsPerSecond:12e6}),ch=[],t0=performance.now();mr.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
@@ -296,5 +296,7 @@ sizes();list();
  window.addEventListener("error",function(e){msg("A page error occurred: "+(e.message||"Please reload and try again."));});
 })();
 </script>
+<script data-goatcounter="https://frame.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
